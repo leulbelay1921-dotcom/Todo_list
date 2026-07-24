@@ -1,0 +1,53 @@
+# ============================================================
+# PostgreSQL Database Configuration
+# ============================================================
+spring.datasource.url=jdbc:postgresql://localhost:5432/todolist_db2
+spring.datasource.username=postgres
+spring.datasource.password=${DB_PASSWORD}
+spring.datasource.driver-class-name=org.postgresql.Driver
+
+# ============================================================
+# JPA / Hibernate Configuration
+# ============================================================
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.properties.hibernate.jdbc.lob.non_contextual_creation=true
+
+# ============================================================
+# Connection Pool (HikariCP) - Optional but recommended
+# ============================================================
+spring.datasource.hikari.maximum-pool-size=10
+spring.datasource.hikari.minimum-idle=5
+spring.datasource.hikari.idle-timeout=30000
+spring.datasource.hikari.connection-timeout=30000
+
+# ============================================================
+# H2 Console - Disabled (We're using PostgreSQL)
+# ============================================================
+spring.h2.console.enabled=false
+
+# ============================================================
+# JWT Configuration
+# ============================================================
+jwt.secret=${JWT_SECRET}
+jwt.expiration=86400000
+
+# ============================================================
+# CORS Configuration
+# ============================================================
+cors.allowed.origins=http://localhost:4200,http://localhost:3000
+
+# ============================================================
+# Server Configuration
+# ============================================================
+server.port=8081
+server.error.include-message=always
+server.error.include-binding-errors=always
+
+# ============================================================
+# Logging Configuration (Optional)
+# ============================================================
+logging.level.org.springframework.security=DEBUG
+logging.level.org.hibernate.SQL=DEBUG
+logging.level.org.hibernate.type.descriptor.sql.BasicBinder=TRACE

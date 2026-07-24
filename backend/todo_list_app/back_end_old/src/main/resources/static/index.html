@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Login - Todo App</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+    
+    <style>
+        /* ========== RESET & BASE ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ========== ANIMATED BACKGROUND ========== */
+        body::before {
+            content: '';
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(120, 119, 198, 0.3), transparent 70%);
+            top: -200px;
+            right: -200px;
+            border-radius: 50%;
+            animation: floatBubble 15s infinite alternate ease-in-out;
+        }
+
+        body::after {
+            content: '';
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(255, 119, 198, 0.2), transparent 70%);
+            bottom: -100px;
+            left: -100px;
+            border-radius: 50%;
+            animation: floatBubble 20s infinite alternate-reverse ease-in-out;
+        }
+
+        @keyframes floatBubble {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(80px, 60px) scale(1.2); }
+        }
+
+        /* ========== GLASS CARD ========== */
+        .login-container {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 440px;
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 40px;
+            padding: 48px 40px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.4s ease;
+        }
+
+        .login-container:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 35px 80px rgba(0, 0, 0, 0.7);
+        }
+
+        /* ========== LOGO / ICON ========== */
+        .login-header {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+
+        .login-icon {
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            border-radius: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            color: white;
+            box-shadow: 0 12px 30px rgba(108, 92, 231, 0.4);
+            margin-bottom: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .login-icon:hover {
+            transform: scale(1.05) rotate(-5deg);
+        }
+
+        .login-title {
+            color: #ffffff;
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .login-subtitle {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 14px;
+            font-weight: 400;
+            margin-top: 6px;
+        }
+
+        /* ========== FORM ========== */
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 6px;
+            letter-spacing: 0.3px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: #6c5ce7;
+            box-shadow: 0 0 0 4px rgba(108, 92, 231, 0.15);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .input-wrapper .icon {
+            padding: 0 16px;
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .input-wrapper:focus-within .icon {
+            color: #a29bfe;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            padding: 16px 16px 16px 0;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 400;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .input-wrapper input::placeholder {
+            color: rgba(255, 255, 255, 0.25);
+            font-weight: 300;
+        }
+
+        .input-wrapper .toggle-password {
+            padding-right: 16px;
+            cursor: pointer;
+            color: rgba(255, 255, 255, 0.25);
+            transition: all 0.3s ease;
+            background: none;
+            border: none;
+            font-size: 16px;
+        }
+
+        .input-wrapper .toggle-password:hover {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        /* ========== OPTIONS ========== */
+        .form-options {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 20px 0 28px;
+        }
+
+        .form-options label {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 13px;
+            font-weight: 400;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-options label input[type="checkbox"] {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(255, 255, 255, 0.15);
+            border-radius: 6px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .form-options label input[type="checkbox"]:checked {
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            border-color: #6c5ce7;
+        }
+
+        .form-options label input[type="checkbox"]:checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .forgot-link {
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 13px;
+            font-weight: 400;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-bottom: 1px solid transparent;
+        }
+
+        .forgot-link:hover {
+            color: #a29bfe;
+            border-bottom-color: #a29bfe;
+        }
+
+        /* ========== BUTTON ========== */
+        .btn-login {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            border: none;
+            border-radius: 16px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 35px rgba(108, 92, 231, 0.4);
+        }
+
+        .btn-login:active {
+            transform: translateY(0);
+        }
+
+        .btn-login .btn-text {
+            position: relative;
+            z-index: 2;
+        }
+
+        .btn-login .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(0);
+            animation: ripple 0.6s ease-out;
+            pointer-events: none;
+        }
+
+        @keyframes ripple {
+            to { transform: scale(4); opacity: 0; }
+        }
+
+        /* ========== REGISTER LINK ========== */
+        .register-link {
+            text-align: center;
+            margin-top: 24px;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 14px;
+            font-weight: 400;
+        }
+
+        .register-link a {
+            color: #a29bfe;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border-bottom: 1px solid transparent;
+        }
+
+        .register-link a:hover {
+            color: #6c5ce7;
+            border-bottom-color: #6c5ce7;
+        }
+
+        /* ========== ERROR / SUCCESS MESSAGES ========== */
+        .message {
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 16px;
+            display: none;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .message.error {
+            display: flex;
+            background: rgba(255, 71, 87, 0.15);
+            border: 1px solid rgba(255, 71, 87, 0.2);
+            color: #ff6b81;
+        }
+
+        .message.success {
+            display: flex;
+            background: rgba(0, 230, 118, 0.12);
+            border: 1px solid rgba(0, 230, 118, 0.2);
+            color: #69db7c;
+        }
+
+        .message i {
+            font-size: 16px;
+        }
+
+        /* ========== LOADING SPINNER ========== */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2.5px solid rgba(255, 255, 255, 0.2);
+            border-top: 2.5px solid white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ========== RESPONSIVE ========== */
+        @media (max-width: 480px) {
+            .login-container {
+                padding: 32px 20px;
+                border-radius: 28px;
+            }
+            
+            .login-title {
+                font-size: 24px;
+            }
+            
+            .form-options {
+                flex-direction: column;
+                gap: 12px;
+                align-items: flex-start;
+            }
+        }
+
+        /* ========== DARK SCROLLBAR ========== */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-container">
+    
+    <!-- ===== HEADER ===== -->
+    <div class="login-header">
+        <div class="login-icon">
+            <i class="fas fa-check-double"></i>
+        </div>
+        <h1 class="login-title">Welcome Back</h1>
+        <p class="login-subtitle">Sign in to continue to your tasks</p>
+    </div>
+
+    <!-- ===== MESSAGE ===== -->
+    <div id="message" class="message">
+        <i class="fas fa-info-circle"></i>
+        <span id="messageText"></span>
+    </div>
+
+    <!-- ===== FORM ===== -->
+    <form id="loginForm" autocomplete="off">
+        
+        <!-- Username -->
+        <div class="form-group">
+            <label><i class="fas fa-user" style="margin-right:6px;"></i> Username</label>
+            <div class="input-wrapper">
+                <span class="icon"><i class="fas fa-user"></i></span>
+                <input 
+                    type="text" 
+                    id="username" 
+                    placeholder="Enter your username" 
+                    required
+                />
+            </div>
+        </div>
+
+        <!-- Password -->
+        <div class="form-group">
+            <label><i class="fas fa-lock" style="margin-right:6px;"></i> Password</label>
+            <div class="input-wrapper">
+                <span class="icon"><i class="fas fa-lock"></i></span>
+                <input 
+                    type="password" 
+                    id="password" 
+                    placeholder="Enter your password" 
+                    required
+                />
+                <button type="button" class="toggle-password" id="togglePassword">
+                    <i class="fas fa-eye"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Options -->
+        <div class="form-options">
+            <label>
+                <input type="checkbox" id="remember" />
+                Remember me
+            </label>
+            <a href="#" class="forgot-link">Forgot password?</a>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="btn-login" id="loginBtn">
+            <span class="btn-text">Sign In</span>
+        </button>
+
+    </form>
+
+    <!-- ===== REGISTER ===== -->
+    <div class="register-link">
+        Don't have an account? <a href="#">Create one now</a>
+    </div>
+
+</div>
+
+<script>
+    // =====================================================
+    // 1. TOGGLE PASSWORD VISIBILITY
+    // =====================================================
+    const togglePassword = document.getElementById('togglePassword');
+    const passwordInput = document.getElementById('password');
+
+    togglePassword.addEventListener('click', function() {
+        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordInput.setAttribute('type', type);
+        this.querySelector('i').classList.toggle('fa-eye');
+        this.querySelector('i').classList.toggle('fa-eye-slash');
+    });
+
+    // =====================================================
+    // 2. RIPPLE EFFECT ON BUTTON
+    // =====================================================
+    const loginBtn = document.getElementById('loginBtn');
+
+    loginBtn.addEventListener('click', function(e) {
+        // Only add ripple on actual click (not when disabled)
+        if (this.disabled) return;
+        
+        const rect = this.getBoundingClientRect();
+        const ripple = document.createElement('span');
+        ripple.classList.add('ripple');
+        const size = Math.max(rect.width, rect.height);
+        ripple.style.width = ripple.style.height = size + 'px';
+        ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+        ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+        this.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 600);
+    });
+
+    // =====================================================
+    // 3. SHOW MESSAGE FUNCTION
+    // =====================================================
+    const messageDiv = document.getElementById('message');
+    const messageText = document.getElementById('messageText');
+
+    function showMessage(text, type = 'error') {
+        messageDiv.className = `message ${type}`;
+        messageText.textContent = text;
+        // Auto-hide after 5 seconds
+        clearTimeout(window.messageTimeout);
+        window.messageTimeout = setTimeout(() => {
+            messageDiv.className = 'message';
+        }, 5000);
+    }
+
+    // =====================================================
+    // 4. LOGIN SUBMISSION (TO SPRING BOOT API)
+    // =====================================================
+    const loginForm = document.getElementById('loginForm');
+
+    loginForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value.trim();
+        const remember = document.getElementById('remember').checked;
+
+        // Validate
+        if (!username || !password) {
+            showMessage('Please fill in all fields.', 'error');
+            return;
+        }
+
+        // Disable button & show loading
+        const btn = document.getElementById('loginBtn');
+        const btnText = btn.querySelector('.btn-text');
+        btn.disabled = true;
+        btnText.innerHTML = '<span class="spinner"></span> Signing in...';
+
+        try {
+            const response = await fetch('http://localhost:9090/api/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ username, password }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                // ✅ Login successful
+                showMessage('Welcome back, ' + username + '! Redirecting...', 'success');
+
+                // Save token
+                if (data.token) {
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('username', username);
+                    if (remember) {
+                        localStorage.setItem('rememberMe', 'true');
+                    }
+                }
+
+                // Redirect to dashboard after 1.5s
+                setTimeout(() => {
+                    window.location.href = '/dashboard.html'; // or '/todos'
+                }, 1500);
+
+            } else {
+                // ❌ Login failed
+                const errorMsg = data.message || 'Invalid username or password.';
+                showMessage(errorMsg, 'error');
+                btn.disabled = false;
+                btnText.textContent = 'Sign In';
+            }
+
+        } catch (error) {
+            // Network error
+            showMessage('Cannot connect to server. Please try again.', 'error');
+            btn.disabled = false;
+            btnText.textContent = 'Sign In';
+            console.error('Login error:', error);
+        }
+    });
+
+    // =====================================================
+    // 5. AUTO-FILL REMEMBER ME (on page load)
+    // =====================================================
+    window.addEventListener('DOMContentLoaded', function() {
+        const remembered = localStorage.getItem('rememberMe');
+        if (remembered === 'true') {
+            const savedUsername = localStorage.getItem('username');
+            if (savedUsername) {
+                document.getElementById('username').value = savedUsername;
+                document.getElementById('remember').checked = true;
+                // Optionally focus password
+                document.getElementById('password').focus();
+            }
+        }
+    });
+
+    // =====================================================
+    // 6. REGISTER LINK (redirect)
+    // =====================================================
+    document.querySelector('.register-link a').addEventListener('click', function(e) {
+        e.preventDefault();
+        window.location.href = '/register.html'; // or '#register'
+    });
+</script>
+
+</body>
+</html>
