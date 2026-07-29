@@ -14,16 +14,16 @@ import {
 export class TodoController {
   constructor(private todoService: TodoService) { }
 
-  // ... የቀደሙት ሜቶዶች ...
 
-  // ✅ አዲስ: Filter የተደረጉ Todos
+
+
   getFilteredTodos(filter: TodoFilter): Observable<Todo[]> {
     return this.todoService.getTodos().pipe(
       map(todos => this.applyFilters(todos, filter))
     );
   }
 
-  // ✅ አዲስ: Filter አግልግሎት
+
   private applyFilters(todos: Todo[], filter: TodoFilter): Todo[] {
     let filtered = [...todos];
 
@@ -72,7 +72,7 @@ export class TodoController {
     return filtered;
   }
 
-  // ✅ አዲስ: የተሻሻለ ስታቲስቲክስ
+
   calculateStatistics(todos: Todo[]): TodoStatistics {
     const total = todos.length;
     const completed = todos.filter(t => t.completed).length;
@@ -103,13 +103,13 @@ export class TodoController {
     };
   }
 
-  // ✅ አዲስ: ሁሉንም ምድቦች አግኝ
+
   getCategories(todos: Todo[]): string[] {
     const categories = new Set<string>(todos.map(t => t.category || 'other'));
     return ['all', ...Array.from(categories)];
   }
 
-  // ✅ አዲስ: በምድብ ቆጠራ
+
   getCategoryCount(todos: Todo[], category: string): number {
     return todos.filter(t => (t.category || 'other') === category).length;
   }

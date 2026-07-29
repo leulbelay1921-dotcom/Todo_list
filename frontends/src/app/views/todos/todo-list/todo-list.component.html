@@ -1,318 +1,512 @@
-<div class="todo-container">
-  <!-- Header -->
-  <header class="app-header">
-    <div class="header-content">
-      <div class="header-left">
-        <div class="logo-icon">
-          <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-            <rect x="2" y="2" width="28" height="28" rx="8" fill="white" stroke="#6366f1" stroke-width="2" />
-            <path d="M10 16L14 20L22 12" stroke="#6366f1" stroke-width="3" stroke-linecap="round"
-              stroke-linejoin="round" />
-          </svg>
-        </div>
-        <div>
-          <h1>Todo List</h1>
-          <span class="subtitle">Organize your day</span>
-        </div>
-      </div>
-      <div class="header-right">
-        <span class="badge">{{ statistics.total }} tasks</span>
-      </div>
-    </div>
-  </header>
-
-  <!-- Error Message -->
-  <div *ngIf="errorMessage" class="error-message animate-slide">
-    <div class="error-content">
-      <span class="error-icon">⚠️</span>
-      <span>{{ errorMessage }}</span>
-    </div>
-    <button (click)="loadTodos()" class="retry-btn">Retry</button>
-  </div>
-
-  <!-- Loading -->
-  <div *ngIf="isLoading" class="loading">
-    <div class="loader"></div>
-    <span>Loading your todos...</span>
-  </div>
-
-  <!-- Add Todo Form -->
-  <form (ngSubmit)="addTodo()" class="add-todo-form card">
-    <div class="form-header">
-      <span class="form-title">✏️ New Task</span>
-    </div>
-
-    <div class="input-group">
-      <div class="title-wrapper">
-        <input [(ngModel)]="newTodoTitle" name="newTodoTitle" placeholder="What needs to be done?"
-          class="title-input" [class.error]="(!newTodoTitle || !newTodoTitle.trim()) && submitted" />
-      </div>
-
-      <small *ngIf="(!newTodoTitle || !newTodoTitle.trim()) && submitted" class="validation-error-text">
-        ⚠️ Please enter todo title!
-      </small>
-
-      <input [(ngModel)]="newTodoDescription" name="newTodoDescription" placeholder="Add description (optional)"
-        class="desc-input" />
-
-      <div class="form-row">
-        <div class="select-wrapper">
-          <select [(ngModel)]="newTodoCategory" name="newTodoCategory" class="form-select category-select">
-            <option value="work">💼 Work</option>
-            <option value="personal">👤 Personal</option>
-            <option value="study">📚 Study</option>
-            <option value="shopping">🛍️ Shopping</option>
-            <option value="health">💪 Health</option>
-            <option value="other">📁 Other</option>
-          </select>
-          <span class="select-arrow">▼</span>
-        </div>
-
-        <div class="select-wrapper">
-          <select [(ngModel)]="newTodoPriority" name="newTodoPriority" class="form-select priority-select">
-            <option value="low">🟢 Low</option>
-            <option value="medium">🟡 Medium</option>
-            <option value="high">🔴 High</option>
-          </select>
-          <span class="select-arrow">▼</span>
-        </div>
-
-        <div class="date-wrapper">
-          <input type="date" [(ngModel)]="newTodoDueDate" name="newTodoDueDate" [min]="minDate" class="date-input" [class.error]="isPastDate(newTodoDueDate)" />
-        </div>
-      </div>
-
-      <small *ngIf="isPastDate(newTodoDueDate)" class="validation-error-text">
-        ⚠️ Due date cannot be in the past!
-      </small>
-    </div>
-
-    <button type="submit" [disabled]="isSubmitting || isLoading" class="add-btn">
-      <span class="btn-content">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-          <path d="M10 4V16M4 10H16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+<div class="dashboard">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand animate-slide-right">
+      <div class="brand-icon brand-icon-blue">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+          <rect x="2" y="2" width="28" height="28" rx="8" fill="var(--blue)" opacity=".3" />
+          <path d="M10 16L14 20L22 12" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
-        {{ isSubmitting ? 'Adding...' : 'Add Todo' }}
-      </span>
-    </button>
-  </form>
-
-  <!-- Filters -->
-  <div class="filter-section card">
-    <button (click)="toggleFilters()" class="filter-toggle">
-      <span class="toggle-content">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-          <path d="M2 5H18M4 10H16M7 15H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        </svg>
-        {{ showFilters ? 'Hide Filters' : 'Show Filters' }}
-      </span>
-    </button>
-
-    <div *ngIf="showFilters" class="filters animate-expand">
-      <div class="search-wrapper">
-        <input [(ngModel)]="filter.searchTerm" name="filterSearchTerm" (input)="applyFilters()"
-          placeholder="Search todos..." class="search-input" />
       </div>
+      <div class="brand-text">
+        <span class="brand-name">TaskFlow</span>
+        <span class="brand-sub">Task Manager</span>
+      </div>
+    </div>
 
-      <div class="filter-row">
-        <div class="select-wrapper">
-          <select [(ngModel)]="filter.category" name="filterCategory" (change)="applyFilters()" class="form-select">
-            <option value="all">All Categories</option>
-            <option *ngFor="let cat of categories" [value]="cat">
-              {{ getCategoryEmoji(cat) }} {{ cat | titlecase }}
-            </option>
-          </select>
-          <span class="select-arrow">▼</span>
-        </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item active">
+        <span>My Tasks</span>
+        <span class="nav-badge" *ngIf="statistics.pending > 0">{{ statistics.pending }}</span>
+      </a>
+    </nav>
+  </aside>
 
-        <div class="select-wrapper">
-          <select [(ngModel)]="filter.priority" name="filterPriority" (change)="applyFilters()" class="form-select">
-            <option value="all">All Priorities</option>
-            <option value="low">🟢 Low</option>
-            <option value="medium">🟡 Medium</option>
-            <option value="high">🔴 High</option>
-          </select>
-          <span class="select-arrow">▼</span>
-        </div>
-
-        <div class="select-wrapper">
-          <select [(ngModel)]="filter.status" name="filterStatus" (change)="applyFilters()" class="form-select">
-            <option value="all">All Status</option>
-            <option value="pending">Pending</option>
-            <option value="completed">✅ Completed</option>
-          </select>
-          <span class="select-arrow">▼</span>
-        </div>
-
-        <button (click)="resetFilters()" class="reset-btn">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <path d="M2 2V6H6M14 14V10H10" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-              stroke-linejoin="round" />
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Top Bar -->
+    <header class="topbar animate-fade-down">
+      <div class="topbar-left">
+        <h1 class="page-title">Welcome to TODO LIST TASK</h1>
+        <p class="page-subtitle">organize your day</p>
+      </div>
+      <div class="topbar-actions">
+        <div class="date-badge">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
           </svg>
-          Reset
+          <span>{{ today | date:'EEE, MMM d, y' }}</span>
+        </div>
+        <button class="logout-btn-top" (click)="onLogout()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+          <span>Sign Out</span>
         </button>
       </div>
-    </div>
-  </div>
+    </header>
 
-  <!-- Statistics -->
-  <div class="stats-grid">
-    <div class="stat-card stat-total">
-      <div class="stat-info">
-        <span class="stat-label">Total</span>
-        <span class="stat-value">{{ statistics.total }}</span>
+    <!-- Messages -->
+    <div *ngIf="errorMessage" class="alert alert-error animate-slide-down">
+      <div class="alert-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="15" y1="9" x2="9" y2="15" />
+          <line x1="9" y1="9" x2="15" y2="15" />
+        </svg>
       </div>
+      <span class="alert-text">{{ errorMessage }}</span>
+      <button class="alert-close" (click)="errorMessage = ''">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
     </div>
 
-    <div class="stat-card stat-completed">
-      <span class="stat-icon">✅</span>
-      <div class="stat-info">
-        <span class="stat-label">Completed</span>
-        <span class="stat-value">{{ statistics.completed }}</span>
+    <div *ngIf="successMessage" class="alert alert-success animate-slide-down">
+      <div class="alert-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <polyline points="22 4 12 14.01 9 11.01" />
+        </svg>
       </div>
+      <span class="alert-text">{{ successMessage }}</span>
     </div>
 
-    <div class="stat-card stat-pending">
-      <div class="stat-info">
-        <span class="stat-label">Pending</span>
-        <span class="stat-value">{{ statistics.pending }}</span>
-      </div>
+    <!-- Loading -->
+    <div *ngIf="isLoading" class="loading-overlay animate-fade-in">
+      <div class="spinner"></div>
+      <span>Loading tasks...</span>
     </div>
 
-    <div class="stat-card stat-progress">
-      <div class="stat-info">
-        <span class="stat-label">Progress</span>
-        <span class="stat-value">{{ statistics.completionRate }}%</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Progress Bar -->
-  <div class="progress-section">
-    <div class="progress-bar">
-      <div class="progress-fill" [style.width.%]="statistics.completionRate">
-        <span class="progress-text">{{ statistics.completionRate }}%</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Category Statistics -->
-  <div class="category-stats card" *ngIf="statistics.total > 0">
-    <div class="category-header">
-      <span class="category-title">Categories</span>
-    </div>
+    <!-- Stats Cards -->
     <div class="stats-row">
-      <div *ngFor="let cat of getCategoryKeys()" class="category-pill">
-        {{ getCategoryEmoji(cat) }} {{ cat | titlecase }}
-        <span class="category-count">{{ statistics.byCategory[cat] }}</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Todo List -->
-  <div class="todo-list">
-    <div *ngIf="filteredTodos.length === 0" class="empty-state card">
-      <p class="empty-title">No todos found!</p>
-      <p class="empty-subtitle">Create a new task to get started</p>
-    </div>
-
-    <div *ngFor="let todo of filteredTodos" class="todo-item card" [class.completed-item]="todo.completed"
-      [style.border-left-color]="getPriorityColor(todo.priority || 'medium')">
-      <div class="todo-checkbox-wrapper">
-        <input type="checkbox" [checked]="todo.completed" (change)="toggleTodo(todo.id)" class="todo-checkbox" />
-        <span class="checkbox-custom"></span>
+      <div class="stat-card stat-total animate-fade-up" style="animation-delay:.1s">
+        <div class="stat-icon-wrap">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+          </svg>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Total Tasks</span>
+          <span class="stat-value counter">{{ statistics.total }}</span>
+        </div>
+        <div class="stat-glow stat-glow-blue"></div>
       </div>
 
-      <div class="todo-content">
-        <div class="todo-header">
-          <span class="todo-title">{{ todo.title }}</span>
-          <div class="todo-badges">
-            <span class="badge-priority" [class.priority-low]="todo.priority === 'low'"
-              [class.priority-medium]="todo.priority === 'medium'" [class.priority-high]="todo.priority === 'high'">
-              {{ getPriorityEmoji(todo.priority || 'medium') }}
+      <div class="stat-card stat-completed animate-fade-up" style="animation-delay:.2s">
+        <div class="stat-icon-wrap">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <polyline points="22 4 12 14.01 9 11.01" />
+          </svg>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Completed</span>
+          <span class="stat-value counter">{{ statistics.completed }}</span>
+        </div>
+        <div class="stat-glow stat-glow-green"></div>
+      </div>
+
+      <div class="stat-card stat-pending animate-fade-up" style="animation-delay:.3s">
+        <div class="stat-icon-wrap">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">In Progress</span>
+          <span class="stat-value counter">{{ statistics.pending }}</span>
+        </div>
+        <div class="stat-glow stat-glow-amber"></div>
+      </div>
+
+      <div class="stat-card stat-progress animate-fade-up" style="animation-delay:.4s">
+        <div class="stat-icon-wrap">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10" />
+            <line x1="12" y1="20" x2="12" y2="4" />
+            <line x1="6" y1="20" x2="6" y2="14" />
+          </svg>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Progress</span>
+          <span class="stat-value counter">{{ statistics.completionRate }}%</span>
+        </div>
+        <div class="stat-glow stat-glow-purple"></div>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="progress-card animate-fade-up" style="animation-delay:.5s" *ngIf="statistics.total > 0">
+      <div class="progress-header">
+        <div class="progress-title-group">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2">
+            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+          </svg>
+          <span class="progress-title">Overall Progress</span>
+        </div>
+        <span class="progress-percent">{{ statistics.completionRate }}%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" [style.width.%]="statistics.completionRate">
+          <div class="progress-glow"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Task + Filters -->
+    <div class="controls-row">
+      <div class="add-task-card animate-fade-up" style="animation-delay:.6s">
+        <div class="card-header card-header-gradient">
+          <h3 class="card-title">
+            <span class="card-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
             </span>
-            <span class="badge-category">
-              {{ getCategoryEmoji(todo.category || 'other') }}
+            New Task
+          </h3>
+        </div>
+        <form (ngSubmit)="addTodo()" class="add-form">
+          <div class="form-field">
+            <input [(ngModel)]="newTodoTitle" name="newTodoTitle" placeholder="What needs to be done?"
+              class="input-field input-lg" [class.input-error]="(!newTodoTitle || !newTodoTitle.trim()) && submitted" />
+            <small *ngIf="(!newTodoTitle || !newTodoTitle.trim()) && submitted" class="field-error">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
+              </svg>
+              Title is required
+            </small>
+          </div>
+          <div class="form-field">
+            <input [(ngModel)]="newTodoDescription" name="newTodoDescription" placeholder="Description (optional)"
+              class="input-field" />
+          </div>
+          <div class="form-row">
+            <div class="select-group">
+              <label class="field-label">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                </svg>
+                Category
+              </label>
+              <select [(ngModel)]="newTodoCategory" name="newTodoCategory" class="select-field">
+                <option value="work">💼 Work</option>
+                <option value="personal">👤 Personal</option>
+                <option value="study">📚 Study</option>
+                <option value="shopping">🛍️ Shopping</option>
+                <option value="health">💪 Health</option>
+                <option value="other">📌 Other</option>
+              </select>
+            </div>
+            <div class="select-group">
+              <label class="field-label">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon
+                    points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                </svg>
+                Priority
+              </label>
+              <select [(ngModel)]="newTodoPriority" name="newTodoPriority" class="select-field">
+                <option value="low">🟢 Low</option>
+                <option value="medium">🟡 Medium</option>
+                <option value="high">🔴 High</option>
+              </select>
+            </div>
+            <div class="select-group">
+              <label class="field-label">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
+                Due Date
+              </label>
+              <input type="date" [(ngModel)]="newTodoDueDate" name="newTodoDueDate" [min]="minDate"
+                class="input-field" />
+            </div>
+          </div>
+          <small *ngIf="isPastDate(newTodoDueDate)" class="field-error">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
+            </svg>
+            Due date cannot be in the past
+          </small>
+          <button type="submit" [disabled]="isSubmitting || isLoading" class="btn-primary btn-add">
+            <span class="btn-icon pulse-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
             </span>
+            {{ isSubmitting ? 'Adding...' : 'Add Task' }}
+          </button>
+        </form>
+      </div>
+
+      <div class="filters-card animate-fade-up" style="animation-delay:.7s">
+        <div class="card-header card-header-gradient-blue">
+          <h3 class="card-title">
+            <span class="card-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+              </svg>
+            </span>
+            Filters
+          </h3>
+        </div>
+        <div class="filters-body">
+          <div class="form-field">
+            <div class="search-wrap">
+              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input [(ngModel)]="filter.searchTerm" name="filterSearchTerm" (input)="applyFilters()"
+                placeholder="Search tasks..." class="input-field input-search" />
+            </div>
+          </div>
+          <div class="form-row">
+            <select [(ngModel)]="filter.category" name="filterCategory" (change)="applyFilters()" class="select-field">
+              <option value="all">All Categories</option>
+              <option *ngFor="let cat of categories" [value]="cat">{{ cat | titlecase }}</option>
+            </select>
+            <select [(ngModel)]="filter.priority" name="filterPriority" (change)="applyFilters()" class="select-field">
+              <option value="all">All Priorities</option>
+              <option value="low">🟢 Low</option>
+              <option value="medium">🟡 Medium</option>
+              <option value="high">🔴 High</option>
+            </select>
+            <select [(ngModel)]="filter.status" name="filterStatus" (change)="applyFilters()" class="select-field">
+              <option value="all">All Status</option>
+              <option value="pending">⏳ Pending</option>
+              <option value="completed">✅ Completed</option>
+            </select>
+          </div>
+          <button (click)="resetFilters()" class="btn-ghost">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="1 4 1 10 7 10" />
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+            </svg>
+            Reset Filters
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Category Chips -->
+    <div class="category-bar animate-fade-up" style="animation-delay:.8s"
+      *ngIf="getCategoryKeys().length > 0 && statistics.total > 0">
+      <span class="category-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+          <line x1="7" y1="7" x2="7.01" y2="7" />
+        </svg>
+        Categories:
+      </span>
+      <div class="category-chips">
+        <span *ngFor="let cat of getCategoryKeys()" class="category-chip chip-anim">
+          <span class="chip-emoji">{{ getCategoryEmoji(cat) }}</span>
+          <span class="chip-text">{{ cat | titlecase }}</span>
+          <span class="chip-count">{{ statistics.byCategory[cat] }}</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Task List -->
+    <div class="task-list-card animate-fade-up" style="animation-delay:.9s">
+      <div class="card-header card-header-gradient-green">
+        <h3 class="card-title">
+          <span class="card-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <circle cx="3" cy="6" r="1.5" fill="currentColor" />
+              <circle cx="3" cy="12" r="1.5" fill="currentColor" />
+              <circle cx="3" cy="18" r="1.5" fill="currentColor" />
+            </svg>
+          </span>
+          <span>Tasks</span>
+          <span class="task-count-badge">{{ filteredTodos.length }}</span>
+        </h3>
+        <button *ngIf="todos.length > 0" (click)="clearAllTodos()" class="btn-danger-sm">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+          </svg>
+          Delete All
+        </button>
+      </div>
+
+      <div *ngIf="filteredTodos.length === 0 && !isLoading" class="empty-state">
+        <div class="empty-icon-wrap">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+        </div>
+        <p class="empty-title">No tasks found</p>
+        <p class="empty-sub">Create a new task or adjust your filters</p>
+      </div>
+
+      <div class="task-list">
+        <div *ngFor="let todo of filteredTodos; let i = index" class="task-item animate-slide-up"
+          [style.animation-delay]="(i * 0.05) + 's'" [class.task-done]="todo.completed">
+          <button class="task-check" [class.checked]="todo.completed" (click)="toggleTodo(todo.id)">
+            <svg *ngIf="todo.completed" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white"
+              stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </button>
+          <div class="task-body">
+            <span *ngIf="todo.id > 0" class="task-title" (click)="onTaskClick(todo)"
+              (dblclick)="$event.stopPropagation()">{{ todo.title }}</span>
+            <span *ngIf="todo.id <= 0" class="task-title task-title-pending">{{ todo.title }}</span>
           </div>
         </div>
+      </div>
 
-        <span *ngIf="todo.description" class="todo-description">
-          {{ todo.description }}
+      <!-- Pagination -->
+      <div class="pagination" *ngIf="totalElements > 0">
+        <span class="page-info">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          Showing {{ getStartIndex() }}-{{ getEndIndex() }} of {{ totalElements }}
         </span>
-
-        <div class="todo-meta">
-          <span *ngIf="todo.dueDate" class="todo-due">
-            📅 Due: {{ todo.dueDate | date:'MMM d, y' }}
-          </span>
-          <span class="todo-date">
-            🕐 {{ todo.createdAt | date:'short' }}
-          </span>
+        <div class="page-controls">
+          <select [ngModel]="pageSize" (ngModelChange)="onPageSizeChange($event)" class="page-size-select">
+            <option *ngFor="let size of pageSizeOptions" [value]="size">{{ size }} / page</option>
+          </select>
+          <button (click)="onPageChange(0)" [disabled]="currentPage === 0" class="page-btn">&laquo;</button>
+          <button (click)="onPageChange(currentPage - 1)" [disabled]="currentPage === 0"
+            class="page-btn">&lsaquo;</button>
+          <button *ngFor="let p of getPageNumbers()" (click)="onPageChange(p)" class="page-btn"
+            [class.page-active]="p === currentPage">{{ p + 1 }}</button>
+          <button (click)="onPageChange(currentPage + 1)" [disabled]="currentPage >= totalPages - 1"
+            class="page-btn">&rsaquo;</button>
+          <button (click)="onPageChange(totalPages - 1)" [disabled]="currentPage >= totalPages - 1"
+            class="page-btn">&raquo;</button>
         </div>
       </div>
+    </div>
+  </main>
 
-      <div class="todo-actions">
-        <button (click)="updateTodo(todo)" class="edit-btn" title="Edit">
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-            <path d="M12.5 2.5L15.5 5.5M2 16L5 14L13.5 5.5L15.5 3.5L14.5 2.5L6 11L2 14V16Z" stroke="currentColor"
-              stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Confirm Dialog -->
+  <div class="confirm-overlay" *ngIf="showConfirmDialog" (click)="onConfirmNo()">
+    <div class="confirm-box animate-scale-in" (click)="$event.stopPropagation()">
+      <div class="confirm-icon-wrap">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+      </div>
+      <h3 class="confirm-title">Are you sure?</h3>
+      <p class="confirm-message">{{ confirmMessage }}</p>
+      <div class="confirm-actions">
+        <button class="confirm-btn confirm-btn-cancel" (click)="onConfirmNo()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
           </svg>
+          Cancel
         </button>
-        <button (click)="deleteTodo(todo.id)" class="delete-btn" title="Delete">
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-            <path d="M3 5H15M7 5V3H11V5M12 5V15H6V5H12Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-              stroke-linejoin="round" />
+        <button class="confirm-btn confirm-btn-delete" (click)="onConfirmYes()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
           </svg>
+          Delete
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Pagination Section -->
-  <div class="pagination-container card" *ngIf="totalElements > 0 || totalPages > 1">
-    <div class="pagination-info">
-      Showing <strong>{{ getStartIndex() }}</strong> – <strong>{{ getEndIndex() }}</strong> of <strong>{{ totalElements }}</strong> tasks
-    </div>
-
-    <div class="pagination-controls">
-      <div class="page-size-selector">
-        <label for="pageSizeSelect">Per page:</label>
-        <select id="pageSizeSelect" [ngModel]="pageSize" (ngModelChange)="onPageSizeChange($event)" class="page-size-select">
-          <option *ngFor="let size of pageSizeOptions" [value]="size">{{ size }}</option>
-        </select>
+  <!-- Edit Dialog -->
+  <div class="confirm-overlay" *ngIf="showEditDialog" (click)="onEditCancel()">
+    <div class="confirm-box animate-scale-in" (click)="$event.stopPropagation()">
+      <div class="edit-icon-wrap">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+        </svg>
       </div>
-
-      <div class="page-buttons">
-        <button (click)="onPageChange(0)" [disabled]="currentPage === 0" class="page-btn nav-btn" title="First Page">
-          ««
+      <h3 class="confirm-title">Edit Task</h3>
+      <div class="edit-input-wrap">
+        <input class="edit-input" [(ngModel)]="editDialogTitle" (keyup.enter)="onEditSave()" placeholder="Task title"
+          autofocus />
+      </div>
+      <div class="confirm-actions">
+        <button class="confirm-btn confirm-btn-cancel" (click)="onEditCancel()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+          Cancel
         </button>
-        <button (click)="onPageChange(currentPage - 1)" [disabled]="currentPage === 0" class="page-btn nav-btn" title="Previous Page">
-          ‹ Prev
-        </button>
-
-        <button *ngFor="let p of getPageNumbers()" (click)="onPageChange(p)" [class.active]="p === currentPage" class="page-btn num-btn">
-          {{ p + 1 }}
-        </button>
-
-        <button (click)="onPageChange(currentPage + 1)" [disabled]="currentPage >= totalPages - 1" class="page-btn nav-btn" title="Next Page">
-          Next ›
-        </button>
-        <button (click)="onPageChange(totalPages - 1)" [disabled]="currentPage >= totalPages - 1" class="page-btn nav-btn" title="Last Page">
-          »»
+        <button class="confirm-btn confirm-btn-save" (click)="onEditSave()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          Save
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Footer -->
-  <footer class="app-footer">
-    <button *ngIf="todos.length > 0" (click)="clearAllTodos()" class="clear-btn">
-      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-        <path d="M3 5H15M7 5V3H11V5M12 5V15H6V5H12Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-          stroke-linejoin="round" />
-      </svg>
-      Clear All Completed
-    </button>
-    <span class="footer-text">Stay organized, stay productive</span>
-  </footer>
+  <!-- Date Confirm Dialog -->
+  <div class="confirm-overlay" *ngIf="showDateConfirmDialog" (click)="onDateConfirmCancel()">
+    <div class="confirm-box animate-scale-in" (click)="$event.stopPropagation()">
+      <div class="edit-icon-wrap">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+          <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01" />
+        </svg>
+      </div>
+      <h3 class="confirm-title">Select Due Date</h3>
+      <p class="confirm-message">Please select a due date for this task</p>
+      <div class="edit-input-wrap">
+        <input type="date" class="edit-input" [(ngModel)]="dateConfirmDate" [min]="minDate"
+          (keyup.enter)="onDateConfirmSave()" autofocus />
+      </div>
+      <div class="confirm-actions">
+        <button class="confirm-btn confirm-btn-save" (click)="onDateConfirmSave()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
 </div>

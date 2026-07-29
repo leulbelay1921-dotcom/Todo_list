@@ -1,12 +1,14 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { TodoService, Todo } from '../../../services/todo.service';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-todo-list',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './todo-list.component.html',
   styleUrls: ['./todo-list.component.css']
 })
@@ -21,10 +23,25 @@ export class TodoListComponent implements OnInit {
   newTodoPriority: 'low' | 'medium' | 'high' = 'medium';
   newTodoDueDate = '';
 
+  clickTimer: any = null;
+
   isSubmitting = false;
   isLoading = false;
   errorMessage = '';
+  successMessage = '';
   showFilters = false;
+
+  showConfirmDialog = false;
+  confirmMessage = '';
+  confirmResolve: ((result: boolean) => void) | null = null;
+
+  showEditDialog = false;
+  editDialogTitle = '';
+  editDialogResolve: ((result: string | null) => void) | null = null;
+
+  showDateConfirmDialog = false;
+  dateConfirmDate = '';
+  dateConfirmResolve: ((result: string | null) => void) | null = null;
 
   categories = [
     'all',
@@ -51,17 +68,121 @@ export class TodoListComponent implements OnInit {
     byCategory: {} as Record<string, number>
   };
 
-  // 📄 Pagination State
   currentPage = 0;
   pageSize = 10;
   totalPages = 1;
   totalElements = 0;
   pageSizeOptions = [5, 10, 20, 50];
 
-  constructor(private todoService: TodoService) { }
+  minDate = new Date().toISOString().split('T')[0];
+  today = new Date();
+
+  constructor(
+    private todoService: TodoService,
+    private authService: AuthService,
+    private router: Router,
+    private cdr: ChangeDetectorRef
+  ) { }
 
   ngOnInit() {
     this.loadTodos();
+  }
+
+  onLogout() {
+    this.authService.logout();
+    this.router.navigate(['/login']);
+  }
+
+  onTaskClick(todo: Todo) {
+    if (this.clickTimer) {
+      clearTimeout(this.clickTimer);
+      this.clickTimer = null;
+      this.updateTodo(todo);
+      return;
+    }
+    this.clickTimer = setTimeout(() => {
+      this.clickTimer = null;
+      if (todo.id > 0) {
+        this.router.navigate(['/todos', todo.id], { state: { todo } });
+      }
+    }, 350);
+  }
+
+  viewTodoDetail(id: number) {
+    this.router.navigate(['/todos', id]);
+  }
+
+  showConfirm(message: string): Promise<boolean> {
+    return new Promise((resolve) => {
+      this.confirmMessage = message;
+      this.confirmResolve = resolve;
+      this.showConfirmDialog = true;
+    });
+  }
+
+  onConfirmYes() {
+    this.showConfirmDialog = false;
+    this.confirmResolve?.(true);
+    this.confirmResolve = null;
+  }
+
+  onConfirmNo() {
+    this.showConfirmDialog = false;
+    this.confirmResolve?.(false);
+    this.confirmResolve = null;
+  }
+
+  showEdit(initialTitle: string): Promise<string | null> {
+    return new Promise((resolve) => {
+      this.editDialogTitle = initialTitle;
+      this.editDialogResolve = resolve;
+      this.showEditDialog = true;
+    });
+  }
+
+  onEditSave() {
+    const val = this.editDialogTitle.trim();
+    this.showEditDialog = false;
+    this.editDialogResolve?.(val || null);
+    this.editDialogResolve = null;
+  }
+
+  onEditCancel() {
+    this.showEditDialog = false;
+    this.editDialogResolve?.(null);
+    this.editDialogResolve = null;
+  }
+
+  showDateConfirm(): Promise<string | null> {
+    return new Promise((resolve) => {
+      this.dateConfirmDate = this.minDate;
+      this.dateConfirmResolve = resolve;
+      this.showDateConfirmDialog = true;
+    });
+  }
+
+  onDateConfirmSave() {
+    const val = this.dateConfirmDate.trim();
+    this.showDateConfirmDialog = false;
+    this.dateConfirmResolve?.(val || null);
+    this.dateConfirmResolve = null;
+  }
+
+  onDateConfirmSkip() {
+    this.showDateConfirmDialog = false;
+    this.dateConfirmResolve?.(null);
+    this.dateConfirmResolve = null;
+  }
+
+  onDateConfirmCancel() {
+    this.showDateConfirmDialog = false;
+    this.dateConfirmResolve?.(null);
+    this.dateConfirmResolve = null;
+  }
+
+  showSuccess(message: string) {
+    this.successMessage = message;
+    setTimeout(() => { this.successMessage = ''; }, 3000);
   }
 
   loadTodos(page: number = this.currentPage) {
@@ -69,24 +190,33 @@ export class TodoListComponent implements OnInit {
     this.errorMessage = '';
     this.currentPage = page;
 
-    this.todoService.getTodos(page, this.pageSize).subscribe({
+    const filters: any = {};
+    if (this.filter.searchTerm) filters.search = this.filter.searchTerm;
+    if (this.filter.category !== 'all') filters.category = this.filter.category;
+    if (this.filter.priority !== 'all') filters.priority = this.filter.priority;
+    if (this.filter.status === 'completed') filters.completed = true;
+    if (this.filter.status === 'pending') filters.completed = false;
+
+    this.todoService.getTodos(page, this.pageSize, filters).subscribe({
       next: (data: any) => {
         try {
           if (Array.isArray(data)) {
             this.todos = data;
+            this.filteredTodos = data;
             this.totalElements = data.length;
             this.totalPages = Math.ceil(data.length / this.pageSize) || 1;
           } else if (data && Array.isArray(data.content)) {
             this.todos = data.content;
+            this.filteredTodos = data.content;
             this.totalElements = data.totalElements !== undefined ? data.totalElements : data.content.length;
             this.totalPages = data.totalPages !== undefined ? data.totalPages : (Math.ceil(this.totalElements / this.pageSize) || 1);
             this.currentPage = data.number !== undefined ? data.number : page;
           } else {
             this.todos = [];
+            this.filteredTodos = [];
             this.totalElements = 0;
             this.totalPages = 1;
           }
-          this.applyFilters();
           this.updateStatistics();
         } catch (e) {
           console.error('Error processing todos response:', e);
@@ -123,11 +253,9 @@ export class TodoListComponent implements OnInit {
     const maxVisible = 5;
     let start = Math.max(0, this.currentPage - Math.floor(maxVisible / 2));
     let end = Math.min(this.totalPages - 1, start + maxVisible - 1);
-
     if (end - start + 1 < maxVisible) {
       start = Math.max(0, end - maxVisible + 1);
     }
-
     for (let i = start; i <= end; i++) {
       pages.push(i);
     }
@@ -143,8 +271,6 @@ export class TodoListComponent implements OnInit {
     return Math.min((this.currentPage + 1) * this.pageSize, this.totalElements);
   }
 
-  minDate = new Date().toISOString().split('T')[0];
-
   isPastDate(dateString?: string): boolean {
     if (!dateString) return false;
     const selectedDate = new Date(dateString);
@@ -154,26 +280,38 @@ export class TodoListComponent implements OnInit {
     return selectedDate < today;
   }
 
-  addTodo() {
+  async addTodo() {
     this.submitted = true;
     this.errorMessage = '';
+    this.successMessage = '';
 
     if (!this.newTodoTitle || !this.newTodoTitle.trim()) {
       return;
     }
 
     if (this.newTodoDueDate && this.isPastDate(this.newTodoDueDate)) {
-      this.errorMessage = '⚠️ Due date cannot be in the past!';
+      this.errorMessage = 'Due date cannot be in the past!';
       return;
+    }
+
+    let dueDateStr = this.newTodoDueDate || undefined;
+
+    if (!dueDateStr) {
+      const result = await this.showDateConfirm();
+      if (result === null) {
+        this.errorMessage = 'Please select a due date for this task.';
+        return;
+      }
+      dueDateStr = result;
     }
 
     const title = this.newTodoTitle.trim();
     const description = this.newTodoDescription && this.newTodoDescription.trim() ? this.newTodoDescription.trim() : undefined;
     const category = this.newTodoCategory || 'other';
     const priority = this.newTodoPriority || 'medium';
-    const dueDateStr = this.newTodoDueDate || undefined;
 
-    // ⚡ 1. Optimistic UI Update: Create temporary item & insert immediately (0ms delay)
+    this.isSubmitting = true;
+
     const tempId = -Date.now();
     const optimisticTodo: Todo = {
       id: tempId,
@@ -188,10 +326,9 @@ export class TodoListComponent implements OnInit {
 
     this.todos.unshift(optimisticTodo);
     this.clearForm();
-    this.applyFilters();
+    this.filteredTodos = [...this.todos];
     this.updateStatistics();
 
-    // ⚡ 2. Sync with backend asynchronously in background
     const payload: any = {
       title: title,
       description: description,
@@ -203,23 +340,22 @@ export class TodoListComponent implements OnInit {
 
     this.todoService.createTodo(payload).subscribe({
       next: (saved) => {
-        // Replace temp item with real saved entity from server
         const index = this.todos.findIndex(t => t.id === tempId);
         if (index !== -1) {
           if (saved && saved.id) {
             this.todos[index] = saved;
           } else {
-            this.todos[index].id = Date.now(); // Fallback ID if server didn't return ID
+            this.todos[index].id = Date.now();
           }
-          this.applyFilters();
+          this.filteredTodos = [...this.todos];
           this.updateStatistics();
         }
+        this.showSuccess('Task added successfully!');
       },
       error: (err) => {
         console.error('Error creating todo:', err);
-        // Rollback optimistic item if request failed
         this.todos = this.todos.filter(t => t.id !== tempId);
-        this.applyFilters();
+        this.filteredTodos = [...this.todos];
         this.updateStatistics();
         if (err && (err.status === 401 || err.status === 403)) {
           this.errorMessage = 'Session expired or unauthenticated. Please log in.';
@@ -227,6 +363,9 @@ export class TodoListComponent implements OnInit {
           this.errorMessage = err?.error?.message || 'Failed to sync task with server.';
         }
       }
+    }).add(() => {
+      this.isSubmitting = false;
+      this.cdr.detectChanges();
     });
   }
 
@@ -234,33 +373,37 @@ export class TodoListComponent implements OnInit {
     const index = this.todos.findIndex(t => t.id === id);
     if (index === -1) return;
 
-    // ⚡ Optimistic toggle
+    this.errorMessage = '';
+    this.successMessage = '';
+
     const oldStatus = this.todos[index].completed;
     this.todos[index].completed = !oldStatus;
-    this.applyFilters();
+    this.filteredTodos = [...this.todos];
     this.updateStatistics();
 
     this.todoService.toggleTodo(id).subscribe({
       next: (updated) => {
         if (updated && typeof updated.completed === 'boolean') {
           this.todos[index] = updated;
-          this.applyFilters();
-          this.updateStatistics();
         }
+        this.loadTodos(this.currentPage);
+        this.showSuccess(oldStatus ? 'Task marked as pending.' : 'Task completed!');
       },
       error: (err) => {
         console.error('Error toggling todo:', err);
-        // Rollback on error
         this.todos[index].completed = oldStatus;
-        this.applyFilters();
-        this.updateStatistics();
+        this.loadTodos(this.currentPage);
+        this.errorMessage = 'Failed to update task status.';
       }
     });
   }
 
-  updateTodo(todo: Todo) {
-    const title = prompt('Edit todo title', todo.title);
+  async updateTodo(todo: Todo) {
+    const title = await this.showEdit(todo.title);
     if (!title || !title.trim()) return;
+
+    this.errorMessage = '';
+    this.successMessage = '';
 
     const updated = { ...todo, title: title.trim() };
 
@@ -270,76 +413,39 @@ export class TodoListComponent implements OnInit {
         if (index !== -1) {
           this.todos[index] = result;
         }
-        this.applyFilters();
-        this.updateStatistics();
+        this.loadTodos(this.currentPage);
+        this.showSuccess('Task updated successfully!');
       },
       error: (err) => {
         console.error('Error updating todo:', err);
+        this.errorMessage = 'Failed to update task.';
       }
     });
   }
 
-  deleteTodo(id: number) {
-    if (!confirm('Are you sure you want to delete this todo?')) return;
+  async deleteTodo(id: number) {
+    const confirmed = await this.showConfirm('Are you sure you want to delete this todo?');
+    if (!confirmed) return;
+
+    this.errorMessage = '';
+    this.successMessage = '';
 
     this.todoService.deleteTodo(id).subscribe({
       next: () => {
         this.todos = this.todos.filter(t => t.id !== id);
-        this.applyFilters();
-        this.updateStatistics();
+        this.loadTodos(this.currentPage);
+        this.showSuccess('Task deleted successfully!');
       },
       error: (err) => {
         console.error('Error deleting todo:', err);
+        this.errorMessage = 'Failed to delete task.';
       }
     });
   }
 
   applyFilters() {
-    let result = Array.isArray(this.todos) ? [...this.todos] : [];
-
-    // 1. Search Filter
-    if (this.filter.searchTerm && this.filter.searchTerm.trim() !== '') {
-      const text = this.filter.searchTerm.trim().toLowerCase();
-      result = result.filter(todo => {
-        if (!todo) return false;
-        const titleMatches = todo.title ? todo.title.toLowerCase().includes(text) : false;
-        const descMatches = todo.description ? todo.description.toLowerCase().includes(text) : false;
-        return titleMatches || descMatches;
-      });
-    }
-
-    // 2. Category Filter (Case-insensitive)
-    if (this.filter.category && this.filter.category.toLowerCase() !== 'all') {
-      const targetCat = this.filter.category.toLowerCase();
-      result = result.filter(todo => {
-        if (!todo) return false;
-        const cat = todo.category ? todo.category.toLowerCase() : 'other';
-        return cat === targetCat;
-      });
-    }
-
-    // 3. Priority Filter (Case-insensitive)
-    if (this.filter.priority && this.filter.priority.toLowerCase() !== 'all') {
-      const targetPriority = this.filter.priority.toLowerCase();
-      result = result.filter(todo => {
-        if (!todo) return false;
-        const prio = todo.priority ? todo.priority.toLowerCase() : 'medium';
-        return prio === targetPriority;
-      });
-    }
-
-    // 4. Status Filter
-    if (this.filter.status && this.filter.status.toLowerCase() !== 'all') {
-      const targetStatus = this.filter.status.toLowerCase();
-      result = result.filter(todo => {
-        if (!todo) return false;
-        if (targetStatus === 'completed') return todo.completed === true;
-        if (targetStatus === 'pending') return todo.completed === false;
-        return true;
-      });
-    }
-
-    this.filteredTodos = result;
+    this.currentPage = 0;
+    this.loadTodos(0);
   }
 
   updateStatistics() {
@@ -423,10 +529,41 @@ export class TodoListComponent implements OnInit {
     return Object.keys(this.statistics.byCategory);
   }
 
-  clearAllTodos() {
-    if (!confirm('Are you sure you want to clear all todos?')) return;
-    this.todos = [];
-    this.applyFilters();
-    this.updateStatistics();
+  async clearAllTodos() {
+    const confirmed = await this.showConfirm('Are you sure you want to delete all todos?');
+    if (!confirmed) return;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    const todoIds = this.todos.filter(t => t.id > 0).map(t => t.id);
+    if (todoIds.length === 0) {
+      this.todos = [];
+      this.filteredTodos = [];
+      this.updateStatistics();
+      return;
+    }
+
+    let deleted = 0;
+    for (const id of todoIds) {
+      this.todoService.deleteTodo(id).subscribe({
+        next: () => {
+          deleted++;
+          if (deleted === todoIds.length) {
+            this.todos = [];
+            this.filteredTodos = [];
+            this.updateStatistics();
+            this.showSuccess('All tasks deleted!');
+          }
+        },
+        error: (err) => {
+          console.error('Error deleting todo:', err);
+          deleted++;
+          if (deleted === todoIds.length) {
+            this.loadTodos(0);
+            this.showSuccess('All tasks deleted!');
+          }
+        }
+      });
+    }
   }
 }

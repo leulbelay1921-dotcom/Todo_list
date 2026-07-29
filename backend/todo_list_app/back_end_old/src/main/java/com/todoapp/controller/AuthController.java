@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "http://localhost:8080")  // ← ADD THIS FOR CORS
+@CrossOrigin(origins = "http://localhost:4200")
 public class AuthController {
 
     private final UserService userService;
@@ -34,6 +34,7 @@ public class AuthController {
         response.setFullName(savedUser.getFullName());
         response.setUsername(savedUser.getUsername());
         response.setEmail(savedUser.getEmail());
+        response.setUserId(savedUser.getId());
         response.setMessage("User registered successfully");
 
         // Generate token for the newly registered user
@@ -59,6 +60,7 @@ public class AuthController {
         response.setUsername(user.getUsername());
         response.setEmail(user.getEmail());
         response.setFullName(user.getFullName());
+        response.setUserId(user.getId());
         response.setMessage("Login successful");
 
         return ResponseEntity.ok(response);

@@ -15,18 +15,18 @@ export interface Todo {
 export interface TodoCreate {
   title: string;
   description: string;
-  category: string;  // ✅ አዲስ
-  priority: 'low' | 'medium' | 'high';  // ✅ አዲስ
-  dueDate?: Date;  // ✅ አዲስ
+  category: string;
+  priority: 'low' | 'medium' | 'high';
+  dueDate?: Date;
 }
 
 export interface TodoUpdate {
   title?: string;
   description?: string;
   completed?: boolean;
-  category?: string;  // ✅ አዲስ
-  priority?: 'low' | 'medium' | 'high';  // ✅ አዲስ
-  dueDate?: Date;  // ✅ አዲስ
+  category?: string;
+  priority?: 'low' | 'medium' | 'high';
+  dueDate?: Date;
 }
 
 export interface TodoStatistics {
@@ -34,11 +34,11 @@ export interface TodoStatistics {
   completed: number;
   pending: number;
   completionRate: number;
-  byCategory: { [key: string]: number };  // ✅ አዲስ
-  byPriority: { [key: string]: number };  // ✅ አዲስ
+  byCategory: { [key: string]: number };
+  byPriority: { [key: string]: number };
 }
 
-// ✅ አዲስ: Todo Filter
+
 export interface TodoFilter {
   searchTerm?: string;
   category?: string;

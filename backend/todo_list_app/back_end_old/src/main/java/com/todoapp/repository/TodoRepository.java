@@ -13,9 +13,22 @@ import java.util.List;
 
 @Repository
 public interface TodoRepository extends JpaRepository<Todo, Long> {
-    // ለ Pagination የተስተካከለው method
     Page<Todo> findByUserOrderByCreatedAtDesc(User user, Pageable pageable);
-    
+
+    @Query("SELECT t FROM Todo t WHERE t.user = :user " +
+           "AND (:search IS NULL OR :search = '' OR LOWER(t.title) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(t.description) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "AND (:category IS NULL OR :category = 'all' OR LOWER(t.category) = LOWER(:category)) " +
+           "AND (:priority IS NULL OR :priority = 'all' OR LOWER(t.priority) = LOWER(:priority)) " +
+           "AND (:completed IS NULL OR t.completed = :completed) " +
+           "ORDER BY t.createdAt DESC")
+    Page<Todo> findFiltered(
+            @Param("user") User user,
+            @Param("search") String search,
+            @Param("category") String category,
+            @Param("priority") String priority,
+            @Param("completed") Boolean completed,
+            Pageable pageable);
+
     List<Todo> findByUserAndCompleted(User user, Boolean completed);
     long countByUserAndCompleted(User user, Boolean completed);
     long countByUser(User user);

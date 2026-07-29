@@ -52,11 +52,26 @@ public class TodoController {
             Principal principal,
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String priority,
+            @RequestParam(required = false) Boolean completed
     ) {
         String username = extractUsername(principal, userDetails);
-        Page<TodoDTO> todos = todoService.getTodosByUser(username, page, size);
+        Page<TodoDTO> todos = todoService.getTodosByUser(username, page, size, search, category, priority, completed);
         return ResponseEntity.ok(todos);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<TodoDTO> getTodoById(
+            @PathVariable Long id,
+            Principal principal,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        String username = extractUsername(principal, userDetails);
+        TodoDTO todo = todoService.getTodoById(id, username);
+        return ResponseEntity.ok(todo);
     }
 
     @PostMapping

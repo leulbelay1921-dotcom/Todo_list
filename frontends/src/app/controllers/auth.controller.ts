@@ -7,7 +7,7 @@ import { LoginRequest, RegisterRequest, AuthResponse, User } from '../models/aut
   providedIn: 'root'
 })
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(private authService: AuthService) { }
 
   login(credentials: LoginRequest): Observable<AuthResponse> {
     return this.authService.login(credentials);

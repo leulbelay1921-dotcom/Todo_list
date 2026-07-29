@@ -58,11 +58,22 @@ public class TodoService {
     }
 
     @Transactional(readOnly = true)
-    public Page<TodoDTO> getTodosByUser(String username, int page, int size) {
+    public Page<TodoDTO> getTodosByUser(String username, int page, int size,
+                                         String search, String category, String priority, Boolean completed) {
         User user = resolveUser(username);
         Pageable pageable = PageRequest.of(page, size);
-        return todoRepository.findByUserOrderByCreatedAtDesc(user, pageable)
+        return todoRepository.findFiltered(user, search, category, priority, completed, pageable)
                 .map(this::convertToDTO);
+    }
+
+    @Transactional(readOnly = true)
+    public TodoDTO getTodoById(Long id, String username) {
+        Todo todo = todoRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Todo not found"));
+        if (!todo.getUser().getUsername().equals(username)) {
+            throw new RuntimeException("You don't have permission to view this todo");
+        }
+        return convertToDTO(todo);
     }
 
     @Transactional

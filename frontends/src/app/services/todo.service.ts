@@ -35,9 +35,23 @@ export class TodoService {
     return headers;
   }
 
-  getTodos(page: number = 0, size: number = 10): Observable<any> {
+  getTodoById(id: number): Observable<Todo> {
+    return this.http.get<Todo>(
+      `${this.apiUrl}/${id}`,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  getTodos(page: number = 0, size: number = 10, filters?: { search?: string; category?: string; priority?: string; completed?: boolean }): Observable<any> {
+    let params = `page=${page}&size=${size}`;
+    if (filters) {
+      if (filters.search) params += `&search=${encodeURIComponent(filters.search)}`;
+      if (filters.category && filters.category !== 'all') params += `&category=${encodeURIComponent(filters.category)}`;
+      if (filters.priority && filters.priority !== 'all') params += `&priority=${encodeURIComponent(filters.priority)}`;
+      if (filters.completed !== undefined && filters.completed !== null) params += `&completed=${filters.completed}`;
+    }
     return this.http.get<any>(
-      `${this.apiUrl}?page=${page}&size=${size}`,
+      `${this.apiUrl}?${params}`,
       {
         headers: this.getHeaders()
       }
